@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<!--
+  PromptScope — prompt worth monitor for AI agents
+  Copyright (c) 2026 Suraj Suresh Kashyap. All rights reserved.
+  Designed and built by Suraj Suresh Kashyap — https://github.com/Kashup/Promptscope
+  This source is published for viewing only. Copying, modifying, re-hosting or
+  redistributing it, in whole or in part, without written permission is prohibited.
+  See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://kashup.goatcounter.com; font-src 'self'; connect-src 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'">
+<title>PromptScope — prompt worth monitor</title>
+<link rel="preload" href="fonts/sg-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sg-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sg-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#141210">
+<meta name="author" content="Suraj Suresh Kashyap">
+<meta name="copyright" content="© 2026 Suraj Suresh Kashyap. All rights reserved.">
+<link rel="canonical" href="https://kashup.github.io/Promptscope/">
+<meta name="description" content="Free prompt monitor for AI agents: measure tokens, complexity, context and harness overhead, compare cost across models, and track which prompt versions earn their accuracy.">
+<style>
+@font-face{font-family:"Schibsted Grotesk";font-weight:400;font-display:swap;src:url(fonts/sg-400.woff2) format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:500;font-display:swap;src:url(fonts/sg-500.woff2) format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:700;font-display:swap;src:url(fonts/sg-700.woff2) format("woff2")}
+/* VOICE: a precise instrument — clinical, confident, like a lab spec sheet.
+   IDEA: the page behaves like an engineering datasheet for a prompt: readouts, ruled tables, a verdict in the margin.
+   PICTURE: the live analyzer itself — prompt in, large readouts and a model-fit table out; later a tokens-vs-accuracy plot.
+   COLOUR and TYPE: stone ground, black ink, brick accent, white panels; Schibsted Grotesk throughout.
+   LAYOUT: table-led; input column + readout column, stacking under 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#eeeae4);
+--mut:light-dark(#5d5750,#a39c93);--line:light-dark(#cfc9c0,#3a3530);--acc:light-dark(#c8371e,#e65a3e);--soft:light-dark(#f4f2ee,#1c1a17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:0 max(5vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:56px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:19px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:14px;height:14px;background:var(--acc);border-radius:50%;display:inline-block}
+.nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
+.nav a{text-decoration:none;padding:10px 10px;border-radius:6px;white-space:nowrap;font-size:15px}
+.nav a:hover,.nav a:focus-visible{background:color-mix(in srgb,var(--bg) 15%,transparent)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+h3{font-size:17px;margin:0 0 6px}
+.lede{color:var(--mut);max-width:62ch;margin:0 0 26px;font-size:17px}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+label{display:block;font-weight:500;font-size:15px;margin:0 0 6px}
+.lab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.lab small{color:var(--mut);font-size:13px;white-space:nowrap}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;line-height:1.5}
+textarea#sys{min-height:150px}
+input,select{min-height:44px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.field{margin-bottom:16px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.row{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button.ghost:hover{border-color:var(--ink)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.readout{position:sticky;top:76px}
+@media(max-width:900px){.readout{position:static}}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.big div{background:var(--panel);padding:16px 18px}
+.big b{display:block;font-size:clamp(30px,4.4vw,46px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big span{color:var(--mut);font-size:14px}
+.big .hl b{color:var(--acc)}
+.meter{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.meter .t{height:10px;background:var(--soft);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.meter .t i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.meter .t i.a{background:var(--acc)}
+.meter em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.tips{margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.tips li{padding:8px 0;border-top:1px solid var(--line)}
+.tips li b{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:500;color:var(--mut);text-align:left;font-size:13px;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.best td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.fit{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:4px;overflow:hidden;min-width:60px}
+.fit i{display:block;height:100%;background:var(--ink)}
+.fit i.warn{background:var(--acc)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.tag.bad{border-color:var(--acc);color:var(--acc)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.verdict{border-left:4px solid var(--acc);padding:12px 16px;background:var(--panel);border-radius:0 8px 8px 0;margin:0 0 18px;font-size:16px}
+.verdict b{color:var(--acc)}
+.fig{position:relative;min-height:340px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+.alt .panel{background:var(--bg)}
+td input{min-height:40px;padding:6px 8px;font-size:15px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:800px){.cols3{grid-template-columns:minmax(0,1fr)}}
+.cols3 p{color:var(--mut);margin:0}
+details{margin-top:18px}
+summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1;pointer-events:auto}
+.toast{display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px)}
+.tbtn{min-height:34px;padding:0 12px;background:transparent;color:var(--bg);border-color:var(--bg)}
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+footer a{color:var(--ink)}
+.how{list-style:none;padding:0;margin:0 0 26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;counter-reset:s}
+.how li{background:var(--panel);padding:14px 16px;font-size:14px;color:var(--mut);counter-increment:s}
+.how li b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.how li b::before{content:counter(s);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;margin-right:8px;vertical-align:1px}
+@media(max-width:800px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.how{grid-template-columns:minmax(0,1fr)}}
+.lit{outline:3px solid var(--acc);outline-offset:6px;border-radius:10px;transition:outline-color .3s}
+.coach{position:fixed;z-index:9;left:50%;bottom:16px;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:12px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none}
+.coach.on{display:block}
+.coach p{margin:4px 0 12px;font-size:15px}
+.coach small{opacity:.7}
+.coach .btns button{border-color:var(--bg)}
+.coach .ghost{color:var(--bg)}
+.disc{font-size:13px;color:var(--mut);max-width:80ch}
+.priv{display:inline-flex;align-items:center;gap:6px;font-size:13px;text-decoration:none;padding:5px 10px;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:99px;white-space:nowrap}
+.nav a{flex:none}
+@media(max-width:700px){.top .wrap{gap:0 12px;min-height:0;padding-top:8px}.priv{margin-left:auto;padding:4px 9px;font-size:12px}.nav{order:3;width:100%;margin:0 -12px 0 -12px;width:calc(100% + 24px);padding:0 4px 4px}.nav a{padding:9px 10px}}
+
+.agentbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.agentbar button{padding:0 12px}
+.filebtn,.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);font-weight:500;font-size:15px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.filebtn:hover,.btnlink:hover{border-color:var(--ink)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+#modT td:nth-child(2) input{min-width:170px}
+#modT td:nth-child(3) input{min-width:110px}
+#modT td input[type=number]{min-width:84px}
+#modT input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.sub2{display:block;font-size:12px;color:var(--mut)}
+ .proof{margin:8px 0 0;padding-left:20px}.proof li{margin-bottom:12px;font-size:15px}
+.limits{padding-left:20px;font-size:15px}.limits li{margin-bottom:10px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;font-size:15px;min-height:44px;margin:0 0 6px;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc)}
+#storeT td,#storeT th{padding:6px 8px;font-size:13px}
+.byline{color:inherit;opacity:.75;font-size:14px;text-decoration:none;margin-left:-8px;white-space:nowrap}.byline:hover{opacity:1;text-decoration:underline}
+.maker{display:grid;grid-template-columns:96px minmax(0,1fr);gap:28px;align-items:center}
+.mark{width:96px;height:96px;color:var(--ink)}.mark svg{width:100%;height:100%}
+@media(max-width:600px){.maker{grid-template-columns:minmax(0,1fr)}.mark{width:64px;height:64px}}
+.copybar{position:relative;z-index:6;background:var(--acc);color:#fff;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 16px;font-size:14px}
+.copybar a{color:#fff;font-weight:700}.copybar[hidden]{display:none}
+@media print{body::after{content:"PromptScope © 2026 Suraj Suresh Kashyap — https://kashup.github.io/Promptscope/";position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:#777}}
+.dlg{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px}
+.dlg.on{display:grid}
+.dlg form{background:var(--panel);border-radius:12px;padding:20px;width:min(420px,100%)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="copybar" id="copybar" hidden><span id="copyMsg"></span><a href="https://kashup.github.io/Promptscope/">Go to the original</a><button class="tbtn" id="copyX" aria-label="Dismiss">×</button></div>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#analyze"><i></i>PromptScope</a><a class="byline" href="#about">by Suraj Suresh Kashyap</a>
+  <a class="priv" href="#trust" title="Everything you enter is stored only in this browser"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z" fill="currentColor"/></svg>On-device only</a>
+  <nav class="nav"><a href="#analyze">Analyze</a><a href="#fit">Model fit</a><a href="#experiments">Experiments</a><a href="#models">Models</a><a href="#trust">Privacy</a><a href="#data">Your data</a><a href="#method">Method</a></nav>
+</div></header>
+
+<main>
+<section class="band" id="analyze"><div class="wrap">
+  <h1>What is your prompt worth?</h1>
+  <p class="lede">Paste the full context your agent sends — system prompt, tools, history, task. PromptScope measures tokens, complexity and harness overhead, prices it across models, and tracks which prompt versions actually earn their accuracy.</p>
+  <ol class="how" id="how">
+    <li><b>Paste</b>Your system prompt, tools, history and task.</li>
+    <li><b>Read</b>Tokens, complexity, harness share and tips.</li>
+    <li><b>Compare</b>Context fit and cost on every model.</li>
+    <li><b>Prove</b>Log each version's accuracy; see which pays off.</li>
+  </ol>
+  <div class="btns" style="margin:-8px 0 26px"><button class="acc" id="tourBtn">Take the 30-second tour</button></div>
+  <div class="grid" id="inGrid">
+    <div class="panel">
+      <div class="agentbar">
+        <div class="field" style="margin:0;flex:1 1 200px"><label for="agentSel">Agent</label><select id="agentSel"></select></div>
+        <div class="btns" style="align-self:end"><button class="ghost" id="agNew">New</button><button class="ghost" id="agDup">Duplicate</button><button class="ghost" id="agRen">Rename</button><button class="ghost" id="agDel">Delete</button></div>
+      </div>
+      <div class="field"><div class="lab"><label for="sys">System prompt</label><small id="c-sys">0 tok</small></div><textarea id="sys" spellcheck="false"></textarea></div>
+      <div class="field"><div class="lab"><label for="tools">Tool definitions (harness)</label><small id="c-tools">0 tok</small></div><textarea id="tools" spellcheck="false" placeholder="Paste JSON tool schemas, MCP tool list, function specs…"></textarea></div>
+      <div class="field"><div class="lab"><label for="hist">Conversation history / retrieved context</label><small id="c-hist">0 tok</small></div><textarea id="hist" spellcheck="false" placeholder="Prior turns, RAG chunks, memory…"></textarea></div>
+      <div class="field"><div class="lab"><label for="user">User task</label><small id="c-user">0 tok</small></div><textarea id="user" spellcheck="false"></textarea></div>
+      <h3>Agent loop</h3>
+      <div class="row">
+        <div><label for="turns">Turns per run</label><input id="turns" type="number" min="1" max="200" value="6"></div>
+        <div><label for="outT">Output tok / turn</label><input id="outT" type="number" min="0" value="400"></div>
+        <div><label for="resT">Tool result tok / turn</label><input id="resT" type="number" min="0" value="1200"></div>
+      </div>
+      <div class="btns" style="margin-top:16px"><button class="ghost" id="clearIn">Clear inputs</button><button class="ghost" id="sampleIn">Load sample agent</button></div>
+      <p class="note">Each agent is saved automatically as you type, in this browser only.</p>
+    </div>
+    <aside class="readout">
+      <div class="big">
+        <div class="hl"><b id="r-total">0</b><span>input tokens, first turn</span></div>
+        <div><b id="r-cx">0</b><span>complexity / 100 · <span id="r-cxl">—</span></span></div>
+        <div><b id="r-harn">0%</b><span>harness overhead</span></div>
+        <div><b id="r-run">0</b><span>tokens per full agent run</span></div>
+      </div>
+      <div class="panel">
+        <h3>Complexity breakdown</h3>
+        <div id="meters"></div>
+        <ul class="tips" id="tips"></ul>
+      </div>
+    </aside>
+  </div>
+</div></section>
+
+<section class="band alt" id="fit"><div class="wrap">
+  <h2 id="fitTitle">Model fit and cost</h2>
+  <p class="lede">Context used on the first turn, cost of one call, and cost of a full agent run as history grows each turn. Rows in brick overflow before the run ends.</p>
+  <div class="scroll"><table class="stack" id="fitT"><thead><tr><th>Model</th><th class="n">Context</th><th>First-turn fit</th><th class="n">Per call</th><th class="n">Per agent run</th><th class="n">Per 1,000 runs</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Standard API list prices, no caching or batch discounts. Claude Haiku 5.5 switches to its higher rate above 100K input tokens; OpenAI prices shown are for inputs up to 272K tokens; Gemini 3.8 Flash is at promotional pricing until 31 Dec 2026 ($1.50 / $7.50 after). Edit anything under Models.</p>
+</div></section>
+
+<section class="band" id="experiments"><div class="wrap">
+  <h2>Prompt vs accuracy</h2>
+  <p class="lede">Log each prompt version you test. Token count and cost are taken from the analyzer above; enter the accuracy from your eval, or score it here from expected vs actual outputs.</p>
+  <div id="verdict"></div>
+  <div class="grid">
+    <div>
+      <div class="fig" id="figBox"><svg id="plot" role="img" aria-label="Scatter plot of input tokens against accuracy"></svg></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <form class="panel" id="runForm">
+      <h3>Log a run</h3>
+      <div class="field"><label for="rLabel">Prompt version</label><input id="rLabel" required placeholder="e.g. v3 — added examples"></div>
+      <div class="row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="field"><label for="rModel">Model</label><select id="rModel"></select></div>
+        <div class="field"><label for="rAcc">Accuracy %</label><input id="rAcc" type="number" min="0" max="100" step="0.1" required></div>
+      </div>
+      <details id="scoreBox"><summary>Score from test cases</summary>
+        <p class="note" style="margin-top:0">One case per line. Line N of actual is compared with line N of expected.</p>
+        <div class="field"><label for="exp">Expected outputs</label><textarea id="exp" spellcheck="false"></textarea></div>
+        <div class="field"><label for="act">Actual outputs</label><textarea id="act" spellcheck="false"></textarea></div>
+        <div class="field"><label for="mode">Match rule</label><select id="mode"><option value="exact">Exact match (case-insensitive)</option><option value="contains">Actual contains expected</option><option value="f1">Token overlap (F1)</option></select></div>
+        <div class="btns"><button type="button" class="ghost" id="scoreBtn">Compute accuracy</button><span id="scoreOut" class="note" style="align-self:center;margin:0"></span></div>
+      </details>
+      <p class="note" id="runMeta"></p>
+      <div class="btns" style="margin-top:14px"><button class="acc" type="submit">Add run</button></div>
+    </form>
+  </div>
+  <div class="field" style="margin:24px 0 0;max-width:320px"><label for="runFilter">Show runs for</label><select id="runFilter"></select></div>
+  <div class="scroll" style="margin-top:12px"><table class="stack" id="runT"><thead><tr><th>Prompt version</th><th>Agent</th><th>Model</th><th class="n">Input tok</th><th class="n">Complexity</th><th class="n">Accuracy</th><th class="n">Cost / run</th><th class="n">Acc. per ¢</th><th class="n">Acc. per 1k tok</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="btns" style="margin-top:14px"><button class="ghost" id="clearRuns">Clear all runs</button></div>
+  <p class="note" id="sampleNote">The runs shown at first load are sample data so you can see the comparison — clear them to start your own.</p>
+</div></section>
+
+<section class="band alt" id="models"><div class="wrap">
+  <h2>Your model catalog</h2>
+  <p class="lede">Add any model you use — a provider API, a fine-tune, a model on your own server or laptop (set its price to 0, or to your cost per million tokens). Untick "Compare" to hide a model from the comparison without deleting it. Edit any value and everything recalculates. Token factor adjusts for tokenizer differences: Anthropic says Claude 4.7 and later count about 30% more tokens for the same text, so Claude rows use 1.3. Leave "higher rate above" at 0 if a model has one flat price.</p>
+  <div class="scroll"><table class="stack" id="modT"><thead><tr><th>Compare</th><th>Model</th><th>Provider</th><th class="n">Context tokens</th><th class="n">$ / 1M input</th><th class="n">$ / 1M output</th><th class="n">Token factor</th><th class="n">Higher rate above (tok)</th><th class="n">$ in above</th><th class="n">$ out above</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="btns" style="margin-top:14px"><button class="acc" id="addModel">Add your model</button><button class="ghost" id="addLocal">Add a local model (free)</button><button class="ghost" id="resetModels">Reset to current list</button></div>
+</div></section>
+
+<section class="band alt" id="trust"><div class="wrap">
+  <h2>Only you can see your data — check it yourself</h2>
+  <p class="lede">PromptScope has no server for your data, no account, no cookies and no third-party code. You don't have to take our word for it: here is live evidence, and three tests you can run in a minute.</p>
+  <div class="grid">
+    <div class="panel">
+      <h3>Live: data sent from this page</h3>
+      <div class="big" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 12px">
+        <div class="hl"><b id="netN">0</b><span>requests sent since the page finished loading</span></div>
+        <div><b id="storeN">0 KB</b><span>stored in this browser</span></div>
+      </div>
+      <p class="note" style="margin:0 0 10px" id="netMsg">Type in any box above, log a run, add a model — this number stays at 0, because nothing you do here is sent anywhere.</p>
+      <ul class="tips" id="netList"></ul>
+      <details><summary>See exactly what is stored</summary><div class="scroll"><table id="storeT"><thead><tr><th>Item</th><th class="n">Size</th></tr></thead><tbody></tbody></table></div></details>
+    </div>
+    <div class="panel">
+      <h3>Three tests you can run</h3>
+      <ol class="proof">
+        <li><b>Go offline.</b> Turn on airplane mode or switch off Wi-Fi, then keep using PromptScope. Everything still works — a site that needed a server to store your data would stop.</li>
+        <li><b>Open a private window.</b> Open this site in an incognito or private window. Your agents and runs are not there — they live only in the browser you created them in, and no one else's browser can reach them.</li>
+        <li><b>Watch the network.</b> On a computer, press F12 (Mac: ⌥⌘I), open the Network tab and use the tool. You will see no requests leave the page while you work.</li>
+      </ol>
+      <p class="note">The page also carries a browser security rule (<code>connect-src 'none'</code>) that forbids it from sending data to any server — your browser enforces this, not us. Anyone can read the full source code: it is one file.</p>
+      <p class="note"><b>What is counted:</b> when the page opens, one anonymous visit count goes to GoatCounter (EU-hosted, no cookies, no IP stored), and a count when someone downloads the site. The count holds the page name, referring site and screen size — never anything you type. It is skipped if your browser sends Do Not Track or Global Privacy Control.</p>
+    </div>
+  </div>
+  <details><summary>The honest limits</summary>
+    <ul class="limits">
+      <li><b>Your device, your browser.</b> Anyone who can use your computer and browser profile can open PromptScope and see your agents. Use your own user account, and the "Delete everything" button on shared computers.</li>
+      <li><b>Browser extensions.</b> Extensions you have allowed to "read and change data on all websites" can read any page, including this one. Remove extensions you don't trust.</li>
+      <li><b>Backups are files.</b> A backup is only as private as where you keep it. Tick "Protect with a password" to encrypt it (AES-256); without the password, no one — including us — can open it.</li>
+      <li><b>Clearing browser data deletes it.</b> We cannot recover it for you, because we never have it. Download a backup now and then.</li>
+    </ul>
+  </details>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <h2>Your data, on your device</h2>
+  <p class="lede">PromptScope has no server and no account. Your agents, models and runs are saved only in this browser. Back them up to a file to move them to another computer or share them with your team.</p>
+  <div class="cols3">
+    <div class="panel"><h3>Back up</h3><p class="note" style="margin:0 0 12px">Save all agents, models and runs as one .json file.</p><label class="chk"><input type="checkbox" id="encChk"> Protect with a password</label><div class="btns"><button class="acc" id="dlBtn">Download backup</button><button class="ghost" id="copyBtn">Copy as text</button></div></div>
+    <div class="panel"><h3>Restore or merge</h3><p class="note" style="margin:0 0 12px">Load a backup file. Agents and models with new names are added; runs are appended.</p><label class="filebtn"><input type="file" id="fileIn" accept=".json,application/json">Choose backup file</label></div>
+    <div class="panel"><h3>Use it offline</h3><p class="note" style="margin:0 0 12px" id="offlineNote">Install PromptScope as an app from your browser's menu, or download the whole site and open index.html — it works without internet.</p><div class="btns"><button class="ghost" id="installBtn" hidden>Install app</button><a class="btnlink" href="promptscope.zip" id="zipLink">Download site (.zip)</a></div></div>
+  </div>
+  <details><summary>Paste a backup as text</summary>
+    <textarea id="io" spellcheck="false" style="min-height:140px"></textarea>
+    <div class="btns" style="margin-top:10px"><button class="ghost" id="exportBtn">Show current data</button><button class="ghost" id="importBtn">Load pasted data</button></div>
+  </details>
+  <div class="btns" style="margin-top:18px"><button class="ghost" id="wipeBtn">Delete everything from this browser</button></div>
+</div></section>
+
+<section class="band" id="method"><div class="wrap">
+  <h2>How the numbers are made</h2>
+  <p class="lede">Everything runs in your browser. Nothing you paste leaves this page; your models and runs are kept in this browser only.</p>
+  <div class="cols3">
+    <div><h3>Tokens</h3><p>Text is split into words, numbers and symbols the way BPE tokenizers roughly do: long words count as one token per ~4 characters, each symbol and line break as one. Expect ±10–15% against a provider's exact tokenizer; use the token factor to calibrate.</p></div>
+    <div><h3>Complexity</h3><p>Seven signals, each scaled 0–100 and weighted: length, instruction density (must, never, always…), branching (if, unless, otherwise), structure (lists, headings, tags), output-format demands (JSON, schema, table), number of tools and vagueness (etc, appropriate, maybe). Higher means more for the model to juggle.</p></div>
+    <div><h3>Harness and worth</h3><p>Harness overhead is the share of input that is not the task itself: system prompt, tools and history. An agent run resends the growing context every turn. Worth is accuracy points per cent spent and per 1,000 input tokens — the best prompt is the one that buys the most accuracy.</p></div>
+  </div>
+</div></section>
+<section class="band alt" id="about"><div class="wrap maker">
+  <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="currentColor"/><circle cx="32" cy="32" r="17" fill="none" stroke="var(--bg)" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="var(--acc)"/></svg></div>
+  <div>
+    <h2>Made by Suraj Suresh Kashyap</h2>
+    <p class="lede" style="margin-bottom:12px">PromptScope is an independent project, designed and built end to end by Suraj Suresh Kashyap: the analysis method, the interface and the privacy model. Questions, feedback or job opportunities are welcome — reach out on GitHub.</p>
+    <div class="btns"><a class="btnlink" href="https://github.com/Kashup">GitHub profile</a><a class="btnlink" href="https://github.com/Kashup/Promptscope">Source on GitHub</a></div>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap">
+  <div><p class="disc" style="margin:0 0 6px"><b style="color:var(--ink)">PromptScope</b> © 2026 Suraj Suresh Kashyap. All rights reserved. Designed and built by Suraj Suresh Kashyap · <a href="https://github.com/Kashup">github.com/Kashup</a></p>
+  <p class="disc" style="margin:0">Token counts, complexity scores and costs are estimates for planning, not billing. Prices were taken from each provider's public pricing page on <span id="checked"></span>; always confirm with the provider. Not affiliated with Anthropic, OpenAI or Google.</p></div>
+  <nav aria-label="Legal"><a href="impressum.html">Impressum</a><a href="privacy.html">Privacy</a><a href="https://github.com/Kashup/Promptscope/blob/main/LICENSE">License</a></nav>
+</div></footer>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="dlg" id="dlg"><form id="dlgF"><h3 id="dlgT">Name</h3><p class="note" id="dlgP" style="margin:0 0 12px"></p><input id="dlgI" aria-labelledby="dlgT"><div class="btns" style="margin-top:14px;justify-content:flex-end"><button type="button" class="ghost" id="dlgC">Cancel</button><button class="acc" id="dlgOk">Save</button></div></form></div>
+<div class="coach" id="coach" role="dialog" aria-live="polite" aria-label="Guided tour"><small id="coachN"></small><p id="coachT"></p><div class="btns"><button class="ghost" id="coachX">Close</button><button class="acc" id="coachNext">Next</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#c8371e','#2a6f97','#d49a00','#6b6259','#8a5a44','#4f8f8a','#b0608f','#7d8a2a','#3c5aa6','#a0522d'];
+const store={get(k,d){try{const v=localStorage.getItem('ps_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ps_'+k,JSON.stringify(v))}catch(e){}}};
+
+const OWNER={name:'Suraj Suresh Kashyap',github:'https://github.com/Kashup/Promptscope',url:'https://kashup.github.io/Promptscope/',hosts:['kashup.github.io']};
+// Anonymous visit counter (GoatCounter, EU-hosted, no cookies). Stats: https://kashup.goatcounter.com
+const COUNTER='https://kashup.goatcounter.com/count';
+const PRICES_CHECKED='6 December 2026';
+const SAMPLE_MODELS=[
+ {on:true,prov:'Anthropic',name:'Claude Fable 5.2',ctx:1000000,pin:8,pout:40,f:1.3,th:0,pin2:0,pout2:0},
+ {on:true,prov:'Anthropic',name:'Claude Opus 5.5',ctx:1000000,pin:4,pout:20,f:1.3,th:0,pin2:0,pout2:0},
+ {on:true,prov:'Anthropic',name:'Claude Sonnet 5.5',ctx:1000000,pin:2,pout:10,f:1.3,th:0,pin2:0,pout2:0},
+ {on:true,prov:'Anthropic',name:'Claude Haiku 5.5',ctx:1000000,pin:0.1,pout:0.5,f:1.3,th:100000,pin2:0.5,pout2:2.5},
+ {on:true,prov:'OpenAI',name:'GPT-6.2 Astra',ctx:272000,pin:8,pout:40,f:1,th:0,pin2:0,pout2:0},
+ {on:true,prov:'OpenAI',name:'GPT-6.2 Sol',ctx:272000,pin:2,pout:10,f:1,th:0,pin2:0,pout2:0},
+ {on:true,prov:'OpenAI',name:'GPT-6.1 Terra',ctx:272000,pin:1,pout:5,f:1,th:0,pin2:0,pout2:0},
+ {on:true,prov:'OpenAI',name:'GPT-6 Luna',ctx:272000,pin:0.1,pout:0.5,f:1,th:0,pin2:0,pout2:0},
+ {on:true,prov:'Google',name:'Gemini 4 Argon',ctx:1000000,pin:4,pout:20,f:1,th:0,pin2:0,pout2:0},
+ {on:true,prov:'Google',name:'Gemini 3.8 Flash',ctx:1000000,pin:0.75,pout:3.75,f:1,th:0,pin2:0,pout2:0},
+ {on:true,prov:'Google',name:'Gemini 3.1 Flash-Lite',ctx:1000000,pin:0.25,pout:1.5,f:1,th:0,pin2:0,pout2:0}
+];
+const SAMPLE={
+ sys:`You are SupportAgent for Acme Cloud. You must answer billing and account questions accurately.
+## Rules
+- Always verify the customer's account ID with lookup_account before answering.
+- Never reveal internal pricing notes.
+- If the customer asks for a refund over $100, escalate with create_ticket; otherwise process it with issue_refund.
+- Unless the user writes in another language, reply in English.
+## Output
+Return JSON: {"answer": string, "actions": string[], "confidence": number}`,
+ tools:`[{"name":"lookup_account","description":"Find an account by ID or email","input_schema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}},
+{"name":"issue_refund","description":"Refund an invoice","input_schema":{"type":"object","properties":{"invoice_id":{"type":"string"},"amount":{"type":"number"}},"required":["invoice_id","amount"]}},
+{"name":"create_ticket","description":"Escalate to a human","input_schema":{"type":"object","properties":{"summary":{"type":"string"},"priority":{"type":"string","enum":["low","high"]}}}}]`,
+ hist:`User: Hi, I was charged twice this month.
+Assistant: Sorry about that — can you share your account email?`,
+ user:`It's dana@example.com. Invoice INV-2291 shows $79 twice. Please refund the duplicate.`
+};
+const SAMPLE_RUNS=[
+ {label:'v1 — bare instructions',model:'Claude Haiku 5.5',tok:420,cx:28,acc:64,cost:0.0011,sample:1},
+ {label:'v2 — rules + JSON schema',model:'Claude Haiku 5.5',tok:910,cx:47,acc:81,cost:0.0015,sample:1},
+ {label:'v3 — + few-shot examples',model:'Claude Haiku 5.5',tok:2350,cx:55,acc:86,cost:0.0026,sample:1},
+ {label:'v2 — rules + JSON schema',model:'Claude Sonnet 5.5',tok:910,cx:47,acc:90,cost:0.029,sample:1},
+ {label:'v3 — + few-shot examples',model:'Claude Sonnet 5.5',tok:2350,cx:55,acc:93,cost:0.052,sample:1},
+ {label:'v3 — + few-shot examples',model:'GPT-6 Luna',tok:2350,cx:55,acc:79,cost:0.0021,sample:1},
+ {label:'v2 — rules + JSON schema',model:'Gemini 3.8 Flash',tok:910,cx:47,acc:84,cost:0.011,sample:1}
+];
+
+const clone=o=>JSON.parse(JSON.stringify(o));
+let models=store.get('models2',clone(SAMPLE_MODELS));
+let runs=store.get('runs2',SAMPLE_RUNS.map(r=>({...r,agent:'Sample: support agent'})));
+const ids=['sys','tools','hist','user','turns','outT','resT'];
+const uid=()=>Math.random().toString(36).slice(2,10);
+const blankAgent=name=>({id:uid(),name,sys:'',tools:'',hist:'',user:'',turns:6,outT:400,resT:1200});
+let agents=store.get('agents',null);
+if(!Array.isArray(agents)||!agents.length){const d=store.get('draft',null);agents=[{...blankAgent('Sample: support agent'),...SAMPLE,...(d||{})}]}
+let curId=store.get('cur',agents[0].id);if(!agents.some(a=>a.id===curId))curId=agents[0].id;
+const cur=()=>agents.find(a=>a.id===curId)||agents[0];
+const active=()=>models.map((m,i)=>({m,i})).filter(x=>x.m.on!==false);
+function loadAgent(){const a=cur();ids.forEach(id=>{$('#'+id).value=a[id]??''});}
+function renderAgents(){$('#agentSel').innerHTML=agents.map(a=>`<option value="${esc(a.id)}"${a.id===curId?' selected':''}>${esc(a.name)}</option>`).join('');$('#agDel').disabled=agents.length<2}
+function saveAgents(){store.set('agents',agents);store.set('cur',curId)}
+loadAgent();
+
+/* ---- token estimate ---- */
+function tok(t){if(!t)return 0;let n=0;const parts=t.match(/[A-Za-zÀ-ɏ]+|\d+|\s*\n|[^\sA-Za-z\d]/g)||[];
+ for(const p of parts){if(/^[A-Za-zÀ-ɏ]+$/.test(p))n+=p.length<=6?1:Math.ceil(p.length/4.2);else if(/^\d+$/.test(p))n+=Math.ceil(p.length/3);else n+=1}
+ const cjk=(t.match(/[぀-ヿ一-鿿가-힯]/g)||[]).length;return n+cjk}
+
+/* ---- complexity ---- */
+const cnt=(t,re)=>(t.match(re)||[]).length;
+const clamp=v=>Math.max(0,Math.min(100,v));
+function complexity(text,toolsText){
+ const words=Math.max(1,(text.match(/\S+/g)||[]).length), per=100/words;
+ const instr=cnt(text,/\b(must|should|never|always|do not|don't|ensure|only|exactly|required?|avoid|make sure)\b/gi);
+ const branch=cnt(text,/\b(if|unless|otherwise|except|when|whenever|else|in case)\b/gi);
+ const struct=cnt(text,/^\s*([-*•]|\d+[.)]|#{1,6}\s)|<\/?[a-z_]+>/gim);
+ const fmt=cnt(text,/\b(json|yaml|xml|schema|table|csv|markdown|format|field|key)s?\b/gi);
+ const vague=cnt(text,/\b(etc|appropriate|maybe|some|various|good|nice|properly|relevant|stuff|things?|as needed|if possible)\b/gi);
+ const tools=(toolsText.match(/"name"\s*:/g)||[]).length||(toolsText.trim()?toolsText.trim().split(/\n\s*\n/).length:0);
+ const t=tok(text);
+ const m={
+  'Length':clamp(Math.log10(Math.max(t,1))/Math.log10(20000)*100),
+  'Instructions':clamp(instr*per*14),
+  'Branching':clamp(branch*per*22),
+  'Structure':clamp(struct*7),
+  'Format demands':clamp(fmt*per*18+fmt*3),
+  'Tools to choose':clamp(tools*9),
+  'Vagueness':clamp(vague*per*25)
+ };
+ const w={'Length':.18,'Instructions':.2,'Branching':.16,'Structure':.1,'Format demands':.12,'Tools to choose':.16,'Vagueness':.08};
+ const score=Math.round(Object.keys(m).reduce((s,k)=>s+m[k]*w[k],0));
+ return {m,score,tools,instr,branch,vague,words};
+}
+const cxLabel=s=>s<25?'low':s<50?'moderate':s<70?'high':'very high';
+
+let A={};
+const num=v=>Math.max(0,+v||0);
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+const fmt$=v=>v===0?'$0':v<0.01?'$'+v.toFixed(4):v<1?'$'+v.toFixed(3):'$'+v.toLocaleString('en-US',{maximumFractionDigits:2,minimumFractionDigits:2});
+
+function analyze(){
+ const v={};ids.forEach(id=>v[id]=$('#'+id).value);Object.assign(cur(),v);saveAgents();
+ const T={sys:tok(v.sys),tools:tok(v.tools),hist:tok(v.hist),user:tok(v.user)};
+ ['sys','tools','hist','user'].forEach(k=>$('#c-'+k).textContent=fmtN(T[k])+' tok');
+ const total=T.sys+T.tools+T.hist+T.user;
+ const turns=Math.max(1,Math.round(num(v.turns))),out=num(v.outT),res=num(v.resT);
+ // each turn resends base + all prior outputs and tool results
+ let runIn=0,last=total;for(let i=0;i<turns;i++){const ctx=total+i*(out+res);runIn+=ctx;last=ctx}
+ const runOut=turns*out;
+ const cx=complexity(v.sys+'\n'+v.user+'\n'+v.hist,v.tools);
+ A={T,total,turns,out,res,runIn,runOut,peak:last+out,cx};
+ $('#r-total').textContent=fmtN(total);
+ $('#r-cx').textContent=cx.score;$('#r-cxl').textContent=cxLabel(cx.score);
+ $('#r-harn').textContent=total?Math.round((total-T.user)/total*100)+'%':'0%';
+ $('#r-run').textContent=fmtN(runIn+runOut);
+ $('#meters').innerHTML=Object.entries(cx.m).map(([k,val])=>`<div class="meter"><span>${k}</span><div class="t"><i class="${val>66?'a':''}" style="width:${val.toFixed(0)}%"></i></div><em>${val.toFixed(0)}</em></div>`).join('');
+ const tips=[];
+ if(total&&(total-T.user)/total>.85)tips.push(['Heavy harness.','Over 85% of input is scaffolding. Trim tool descriptions or summarise history.']);
+ if(cx.m['Vagueness']>40)tips.push(['Vague wording.',`${cx.vague} soft terms (etc, appropriate, some…). Replace them with concrete criteria.`]);
+ if(cx.m['Branching']>60)tips.push(['Many branches.','Lots of if/unless rules. Consider a decision table or splitting into sub-agents.']);
+ if(cx.tools>12)tips.push(['Large toolset.',`${cx.tools} tools. Models choose worse with many similar tools — group or load on demand.`]);
+ if(cx.m['Format demands']<10&&total>300)tips.push(['No output format.','Specify a format or schema; it is the cheapest accuracy gain in most evals.']);
+ if(T.hist>T.sys*3&&T.hist>2000)tips.push(['History dominates.','Most tokens are prior turns. Compact or summarise them.']);
+ if(!tips.length&&total)tips.push(['Looks lean.','No obvious waste found. Use Experiments below to prove it with accuracy.']);
+ $('#tips').innerHTML=tips.map(([a,b])=>`<li><b>${a}</b> ${b}</li>`).join('');
+ renderFit();renderRunMeta();
+}
+
+function price(m,inTok,outTok){const hi=m.th>0&&inTok>m.th&&(m.pin2>0||m.pout2>0);return(inTok*(hi?m.pin2:m.pin)+outTok*(hi?m.pout2:m.pout))/1e6}
+function costFor(m){const fi=m.f||1;let run=0;for(let i=0;i<A.turns;i++)run+=price(m,(A.total+i*(A.out+A.res))*fi,A.out);
+ return{call:price(m,A.total*fi,A.out),run,fit:A.total*fi/m.ctx,peak:A.peak*fi}}
+function renderFit(){
+ const rows=active().map(({m})=>({m,c:costFor(m)}));
+ if(!rows.length){$('#fitTitle').textContent='Model fit and cost';$('#fitT tbody').innerHTML='<tr><td colspan="7" class="empty">No models selected. Tick "Compare" next to a model in your catalog.</td></tr>';return}
+ const ok=rows.filter(r=>r.c.peak<=r.m.ctx);
+ const cheapest=ok.length?ok.reduce((a,b)=>a.c.run<b.c.run?a:b):null;
+ $('#fitTitle').textContent=cheapest&&A.total?`${cheapest.m.name} runs this agent cheapest — ${fmt$(cheapest.c.run)} per run`:'Model fit and cost';
+ $('#fitT tbody').innerHTML=rows.map(({m,c})=>{
+  const over=c.peak>m.ctx, pct=Math.min(100,c.fit*100);
+  let turnOver='';if(over){const fi=m.f||1;const k=Math.floor((m.ctx/fi-A.total-A.out)/Math.max(1,A.out+A.res))+1;turnOver=k<1?'Overflows now':`Overflows at turn ${k}`}
+  return `<tr class="${cheapest&&m===cheapest.m?'best':''}"><td>${esc(m.name)}</td><td class="n">${fmtN(m.ctx)}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="fit" style="flex:1"><i class="${pct>80?'warn':''}" style="width:${Math.max(pct,.5)}%"></i></div><span style="font-size:13px;white-space:nowrap">${pct<1?pct.toFixed(2):pct.toFixed(1)}%</span></div></td><td class="n">${fmt$(c.call)}</td><td class="n">${fmt$(c.run)}</td><td class="n">${fmt$(c.run*1000)}</td><td>${over?`<span class="tag bad">${turnOver}</span>`:'<span class="tag">Fits full run</span>'}</td></tr>`}).join('');
+}
+
+/* ---- models table ---- */
+function renderModels(){
+ $('#modT tbody').innerHTML=models.map((m,i)=>`<tr><td><input type="checkbox" data-i="${i}" data-k="on" ${m.on!==false?'checked':''} aria-label="Compare ${esc(m.name)}"></td><td><input data-i="${i}" data-k="name" value="${esc(m.name)}" aria-label="Model name"></td><td><input data-i="${i}" data-k="prov" value="${esc(m.prov||'')}" placeholder="e.g. Self-hosted" aria-label="Provider"></td><td class="n"><input data-i="${i}" data-k="ctx" type="number" min="1" value="${m.ctx}" aria-label="Context"></td><td class="n"><input data-i="${i}" data-k="pin" type="number" step="0.01" min="0" value="${m.pin}" aria-label="Input price"></td><td class="n"><input data-i="${i}" data-k="pout" type="number" step="0.01" min="0" value="${m.pout}" aria-label="Output price"></td><td class="n"><input data-i="${i}" data-k="f" type="number" step="0.01" min="0.5" max="2" value="${m.f}" aria-label="Token factor"></td><td class="n"><input data-i="${i}" data-k="th" type="number" min="0" step="1000" value="${m.th||0}" aria-label="Higher rate threshold"></td><td class="n"><input data-i="${i}" data-k="pin2" type="number" step="0.01" min="0" value="${m.pin2||0}" aria-label="Input price above threshold"></td><td class="n"><input data-i="${i}" data-k="pout2" type="number" step="0.01" min="0" value="${m.pout2||0}" aria-label="Output price above threshold"></td><td><button class="ghost" data-del="${i}" aria-label="Remove ${esc(m.name)}">Remove</button></td></tr>`).join('');
+ renderModelSelect();
+}
+function renderModelSelect(){const keep=$('#rModel').value;$('#rModel').innerHTML=active().map(({m,i})=>`<option value="${i}">${esc(m.name)}</option>`).join('');if([...$('#rModel').options].some(o=>o.value===keep))$('#rModel').value=keep}
+$('#modT').addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;const m=models[+t.dataset.i];
+ if(k==='on')m.on=t.checked;else if(k==='name'||k==='prov')m[k]=t.value;else m[k]=Math.max(0,+t.value||0);
+ if(k==='ctx')m.ctx=Math.max(1,m.ctx);store.set('models2',models);if(k==='name'||k==='on')renderModelSelect();renderFit();renderRunMeta()});
+$('#modT').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;const [gone]=models.splice(+d,1);store.set('models2',models);renderModels();renderFit();renderRunMeta();toast(`Removed ${gone.name}`,'Undo',()=>{models.splice(+d,0,gone);store.set('models2',models);renderModels();renderFit();renderRunMeta()})});
+function addModel(o){models.push(o);store.set('models2',models);renderModels();renderFit();renderRunMeta();const ins=document.querySelectorAll('#modT input[data-k=name]');const last=ins[ins.length-1];last.scrollIntoView({block:'center'});last.focus();last.select()}
+$('#addModel').onclick=()=>addModel({on:true,prov:'',name:'My model',ctx:128000,pin:1,pout:4,f:1,th:0,pin2:0,pout2:0});
+$('#addLocal').onclick=()=>addModel({on:true,prov:'Self-hosted',name:'Local model',ctx:128000,pin:0,pout:0,f:1,th:0,pin2:0,pout2:0});
+$('#resetModels').onclick=()=>{const old=models;models=clone(SAMPLE_MODELS);store.set('models2',models);renderModels();renderFit();renderRunMeta();toast('Model list reset','Undo',()=>{models=old;store.set('models2',models);renderModels();renderFit();renderRunMeta()})};
+
+/* ---- agents ---- */
+function switchAgent(id){curId=id;saveAgents();renderAgents();loadAgent();analyze();$('#runFilter').value=cur().name;renderRuns()}
+$('#agentSel').addEventListener('change',e=>switchAgent(e.target.value));
+const uniqueName=n=>{let b=n.trim()||'Untitled agent',x=b,i=2;while(agents.some(a=>a.name===x))x=`${b} (${i++})`;return x};
+$('#agNew').onclick=async()=>{const n=await ask('New agent','Give it a name you will recognise, e.g. "Support bot v2" or "Research agent".','');if(n==null)return;const a=blankAgent(uniqueName(n));agents.push(a);switchAgent(a.id);$('#sys').focus()};
+$('#agDup').onclick=async()=>{const n=await ask('Duplicate agent','Name for the copy.',cur().name+' copy');if(n==null)return;const a={...clone(cur()),id:uid(),name:uniqueName(n)};agents.push(a);switchAgent(a.id);toast('Agent duplicated')};
+$('#agRen').onclick=async()=>{const a=cur(),old=a.name;const n=await ask('Rename agent','Runs logged under the old name move with it.',old);if(n==null||!n.trim()||n.trim()===old)return;a.name=uniqueName(n);runs.forEach(r=>{if(r.agent===old)r.agent=a.name});store.set('runs2',runs);saveAgents();renderAgents();renderRuns()};
+$('#agDel').onclick=()=>{if(agents.length<2)return;const i=agents.findIndex(a=>a.id===curId),[gone]=agents.splice(i,1);switchAgent(agents[Math.max(0,i-1)].id);toast(`Deleted ${gone.name}`,'Undo',()=>{agents.splice(i,0,gone);switchAgent(gone.id)})};
+
+/* ---- runs ---- */
+function renderRunMeta(){const m=models[+$('#rModel').value];if(!m){$('#runMeta').textContent='Tick "Compare" on at least one model first.';return}const c=costFor(m);$('#runMeta').textContent=`Will record agent "${cur().name}": ${fmtN(A.total)} input tokens, complexity ${A.cx.score}, ${fmt$(c.run)} per agent run on ${m.name}.`}
+$('#rModel').addEventListener('change',renderRunMeta);
+$('#runForm').addEventListener('submit',e=>{e.preventDefault();const m=models[+$('#rModel').value];if(!m)return;
+ runs=runs.filter(r=>!r.sample);
+ runs.push({label:$('#rLabel').value.trim()||'Untitled',agent:cur().name,model:m.name,tok:A.total,cx:A.cx.score,acc:Math.min(100,num($('#rAcc').value)),cost:costFor(m).run,date:new Date().toLocaleDateString('en-CA')});
+ store.set('runs2',runs);$('#rLabel').value='';$('#rAcc').value='';renderRuns();toast('Run logged')});
+function worth(r){return{pc:r.cost>0?r.acc/(r.cost*100):Infinity,pk:r.tok>0?r.acc/(r.tok/1000):0}}
+const shown=()=>{const f=$('#runFilter').value;return f?runs.filter(r=>(r.agent||'')===f):runs};
+function renderFilter(){const keep=$('#runFilter').value;const names=[...new Set([...agents.map(a=>a.name),...runs.map(r=>r.agent).filter(Boolean)])];
+ $('#runFilter').innerHTML=`<option value="">All agents</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(names.includes(keep))$('#runFilter').value=keep}
+$('#runFilter').addEventListener('change',renderRuns);
+function renderRuns(){
+ renderFilter();
+ $('#sampleNote').style.display=runs.some(r=>r.sample)?'':'none';
+ const tb=$('#runT tbody'),rs=shown();
+ if(!rs.length){tb.innerHTML=`<tr><td colspan="10" class="empty">${runs.length?'No runs for this agent yet.':'No runs yet.'} Analyze a prompt, test it in your eval, and log the accuracy here.</td></tr>`;$('#verdict').innerHTML='';$('#legend').innerHTML='';draw();return}
+ const maxAcc=Math.max(...rs.map(r=>r.acc));
+ const best=rs.filter(r=>r.acc>=maxAcc-5).reduce((a,b)=>worth(a).pc>=worth(b).pc?a:b);
+ const top=rs.reduce((a,b)=>a.acc>=b.acc?a:b);
+ const ratio=best.cost>0&&top!==best?top.cost/best.cost:0;
+ $('#verdict').innerHTML=`<p class="verdict">Best value: <b>${esc(best.label)}</b> on ${esc(best.model)} — ${best.acc.toFixed(1)}% accuracy at ${fmt$(best.cost)} per run.${top!==best?` The most accurate run (${esc(top.label)}, ${esc(top.model)}, ${top.acc.toFixed(1)}%) costs ${ratio?ratio.toFixed(1)+'×':'more'} as much for ${(top.acc-best.acc).toFixed(1)} more points.`:''}</p>`;
+ tb.innerHTML=rs.map(r=>{const w=worth(r),i=runs.indexOf(r);return `<tr class="${r===best?'best':''}"><td>${esc(r.label)}${r.date?`<span class="sub2">${esc(r.date)}</span>`:''}</td><td>${esc(r.agent||'—')}</td><td><span class="dot" style="background:${colorOf(r.model)}"></span>${esc(r.model)}</td><td class="n">${fmtN(r.tok)}</td><td class="n">${esc(r.cx)}</td><td class="n">${(+r.acc).toFixed(1)}%</td><td class="n">${fmt$(r.cost)}</td><td class="n">${isFinite(w.pc)?w.pc.toFixed(1):'free'}</td><td class="n">${w.pk.toFixed(1)}</td><td><button class="ghost" data-rd="${i}" aria-label="Delete run">Delete</button></td></tr>`}).join('');
+ const ms=[...new Set(rs.map(r=>r.model))];
+ $('#legend').innerHTML=ms.map(m=>`<span><span class="dot" style="background:${colorOf(m)}"></span>${esc(m)}</span>`).join('')+'<span>Dot size = cost per run</span>';
+ draw();
+}
+const cmap={};function colorOf(n){if(!(n in cmap))cmap[n]=COLORS[Object.keys(cmap).length%COLORS.length];return cmap[n]}
+$('#runT').addEventListener('click',e=>{const d=e.target.dataset.rd;if(d==null)return;const i=+d,[gone]=runs.splice(i,1);store.set('runs2',runs);renderRuns();toast('Run deleted','Undo',()=>{runs.splice(i,0,gone);store.set('runs2',runs);renderRuns()})});
+$('#clearRuns').onclick=()=>{const old=runs;runs=[];store.set('runs2',runs);renderRuns();toast('All runs cleared','Undo',()=>{runs=old;store.set('runs2',runs);renderRuns()})};
+
+/* ---- scatter ---- */
+const svg=$('#plot');
+function draw(){
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const runs=shown();
+ const css=getComputedStyle(document.documentElement),ink=css.getPropertyValue('--ink').trim()||'#111',mut=css.getPropertyValue('--mut').trim()||'#666',line=css.getPropertyValue('--line').trim()||'#ccc';
+ if(!runs.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="${mut}" font-size="14">Logged runs appear here</text>`;return}
+ const small=W<520,pl=small?40:56,pr=16,pt=18,pb=small?36:46;
+ const maxT=Math.max(...runs.map(r=>r.tok))*1.12||1, minA=Math.max(0,Math.floor((Math.min(...runs.map(r=>r.acc))-10)/10)*10);
+ const maxC=Math.max(...runs.map(r=>r.cost))||1;
+ const x=v=>pl+v/maxT*(W-pl-pr), y=v=>pt+(1-(v-minA)/(100-minA))*(H-pt-pb);
+ let g='';
+ for(let a=minA;a<=100;a+=10)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(a)}" y2="${y(a)}" stroke="${line}"/><text x="${pl-8}" y="${y(a)+4}" text-anchor="end" font-size="12" fill="${mut}">${a}%</text>`;
+ const step=Math.pow(10,Math.floor(Math.log10(maxT)))*(maxT/Math.pow(10,Math.floor(Math.log10(maxT)))>5?2:1)/(small?1:2);
+ for(let t=0;t<=maxT;t+=step)g+=`<text x="${x(t)}" y="${H-pb+18}" text-anchor="middle" font-size="12" fill="${mut}">${t>=1000?(t/1000).toLocaleString('en-US')+'k':t}</text>`;
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="${ink}"/>`;
+ if(!small)g+=`<text x="${(pl+W-pr)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="${mut}">Input tokens per call</text>`;
+ const byLabel={};runs.forEach(r=>{(byLabel[r.model]=byLabel[r.model]||[]).push(r)});
+ Object.entries(byLabel).forEach(([m,rs])=>{const s=[...rs].sort((a,b)=>a.tok-b.tok);if(s.length>1)g+=`<polyline fill="none" stroke="${colorOf(m)}" stroke-opacity=".45" stroke-width="2" points="${s.map(r=>x(r.tok)+','+y(r.acc)).join(' ')}"/>`});
+ runs.forEach(r=>{const rad=5+Math.sqrt(r.cost/maxC)*9;g+=`<circle cx="${x(r.tok)}" cy="${y(r.acc)}" r="${rad}" fill="${colorOf(r.model)}" fill-opacity=".85" stroke="var(--panel)" stroke-width="2"><title>${esc(r.label)} · ${esc(r.model)} · ${r.acc}% · ${fmt$(r.cost)}</title></circle>`});
+ svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* ---- test-case scoring ---- */
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+function f1(a,b){const A=norm(a).split(' ').filter(Boolean),B=norm(b).split(' ').filter(Boolean);if(!A.length||!B.length)return A.length===B.length?1:0;const m={};B.forEach(w=>m[w]=(m[w]||0)+1);let c=0;A.forEach(w=>{if(m[w]){c++;m[w]--}});if(!c)return 0;const p=c/A.length,r=c/B.length;return 2*p*r/(p+r)}
+$('#scoreBtn').onclick=()=>{const E=$('#exp').value.split('\n'),Ac=$('#act').value.split('\n');const n=E.filter(s=>s.trim()).length;if(!n){$('#scoreOut').textContent='Add expected outputs first.';return}
+ const mode=$('#mode').value;let s=0,k=0;E.forEach((e,i)=>{if(!e.trim())return;k++;const a=Ac[i]||'';s+=mode==='exact'?(norm(a)===norm(e)?1:0):mode==='contains'?(norm(a).includes(norm(e))?1:0):f1(a,e)});
+ const acc=+(s/k*100).toFixed(1);$('#rAcc').value=acc;$('#scoreOut').textContent=`${acc}% over ${k} cases — filled in above.`};
+
+/* ---- inputs ---- */
+let tm;ids.forEach(id=>$('#'+id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(analyze,120)}));
+$('#clearIn').onclick=()=>{const old={...cur()};['sys','tools','hist','user'].forEach(id=>$('#'+id).value='');analyze();$('#sys').focus();toast('Inputs cleared','Undo',()=>{ids.forEach(id=>$('#'+id).value=old[id]??'');analyze()})};
+$('#sampleIn').onclick=()=>{const old={...cur()};Object.entries(SAMPLE).forEach(([k,v])=>$('#'+k).value=v);analyze();toast('Sample loaded into this agent','Undo',()=>{ids.forEach(id=>$('#'+id).value=old[id]??'');analyze()})};
+
+/* ---- your data: backup, restore, wipe ---- */
+const snapshot=()=>({app:'PromptScope',madeBy:`PromptScope © 2026 ${OWNER.name} — ${OWNER.url}`,version:2,exported:new Date().toISOString(),agents,models,runs:runs.filter(r=>!r.sample)});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFrom(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encrypt(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFrom(pw,salt),new TextEncoder().encode(JSON.stringify(obj)));return{app:'PromptScope',madeBy:`PromptScope © 2026 ${OWNER.name} — ${OWNER.url}`,encrypted:'AES-256-GCM/PBKDF2-SHA256',salt:b64(salt),iv:b64(iv),data:b64(ct)}}
+async function decrypt(o,pw){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},await keyFrom(pw,unb64(o.salt)),unb64(o.data));return JSON.parse(new TextDecoder().decode(pt))}
+async function backupText(){let o=snapshot();if($('#encChk').checked){const pw=await ask('Choose a backup password','At least 8 characters. Write it down — without it the backup cannot be opened, not even by us.','',true);if(pw==null)return null;if(pw.length<8){toast('Password needs at least 8 characters');return null}o=await encrypt(o,pw)}return JSON.stringify(o,null,1)}
+$('#dlBtn').onclick=async()=>{const txt=await backupText();if(txt==null)return;try{const blob=new Blob([txt],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`promptscope-backup-${today()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Backup saved — if no file appeared, use Copy as text')}catch(e){toast('Download blocked here — use Copy as text')}};
+$('#exportBtn').onclick=async()=>{const txt=await backupText();if(txt!=null)$('#io').value=txt};
+$('#copyBtn').onclick=async()=>{const txt=await backupText();if(txt==null)return;$('#io').value=txt;try{await navigator.clipboard.writeText($('#io').value);toast('Copied — paste it into a file to keep it')}catch(e){document.querySelector('#data details').open=true;$('#io').select();toast('Select all and copy manually')}};
+const cleanModel=m=>({on:m.on!==false,prov:String(m.prov||''),name:String(m.name),ctx:Math.max(1,+m.ctx||1),pin:num(m.pin),pout:num(m.pout),f:+m.f||1,th:num(m.th),pin2:num(m.pin2),pout2:num(m.pout2)});
+const cleanRun=r=>({label:String(r.label),agent:String(r.agent||''),model:String(r.model),tok:num(r.tok),cx:Math.round(num(r.cx)),acc:Math.min(100,num(r.acc)),cost:num(r.cost),date:r.date?String(r.date).slice(0,10):''});
+async function openData(d){if(d&&d.encrypted){const pw=await ask('Backup password','This backup is encrypted. Enter the password used when it was saved.','',true);if(pw==null)return;try{d=await decrypt(d,pw)}catch(e){toast('Wrong password, or the file is damaged');return}}mergeData(d)}
+function mergeData(d){
+ if(!d||typeof d!=='object')throw 0;
+ const ms=(Array.isArray(d.models)?d.models:[]).filter(m=>m&&typeof m.name==='string').map(cleanModel);
+ const rs=(Array.isArray(d.runs)?d.runs:[]).filter(r=>r&&typeof r.label==='string').map(cleanRun);
+ const as=(Array.isArray(d.agents)?d.agents:[]).filter(a=>a&&typeof a.name==='string').map(a=>{const b=blankAgent(String(a.name));ids.forEach(k=>{if(a[k]!=null)b[k]=String(a[k])});return b});
+ if(!ms.length&&!rs.length&&!as.length)throw 0;
+ let na=0,nm=0;
+ as.forEach(a=>{const ex=agents.find(x=>x.name===a.name);if(ex)Object.assign(ex,{...a,id:ex.id});else{agents.push(a);na++}});
+ ms.forEach(m=>{const i=models.findIndex(x=>x.name===m.name);if(i>=0)models[i]=m;else{models.push(m);nm++}});
+ runs=runs.filter(r=>!r.sample).concat(rs);
+ store.set('models2',models);store.set('runs2',runs);saveAgents();renderAgents();renderModels();loadAgent();analyze();renderRuns();
+ toast(`Loaded: ${na} new agents, ${nm} new models, ${rs.length} runs`);
+}
+$('#importBtn').onclick=()=>{let d;try{d=JSON.parse($('#io').value)}catch(e){toast('That is not valid PromptScope data');return}openData(d).catch(()=>toast('That is not valid PromptScope data'))};
+$('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t)}catch(err){toast('That file is not a PromptScope backup');return}openData(d).catch(()=>toast('That file is not a PromptScope backup'))}).finally(()=>{e.target.value=''})});
+$('#wipeBtn').onclick=async()=>{const n=await ask('Delete everything?','This removes all your agents, models and runs from this browser. Download a backup first if you want to keep them. Type DELETE to confirm.','');if(n==null||n.trim().toUpperCase()!=='DELETE')return;
+ try{Object.keys(localStorage).filter(k=>k.startsWith('ps_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+ agents=[{...blankAgent('Sample: support agent'),...SAMPLE}];curId=agents[0].id;models=clone(SAMPLE_MODELS);runs=[];
+ store.set('models2',models);store.set('runs2',runs);saveAgents();renderAgents();renderModels();loadAgent();analyze();renderRuns();toast('Everything deleted from this browser')};
+
+/* ---- offline / install ---- */
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('#installBtn').hidden=true};
+if(window.self!==window.top||!/^https?:$/.test(location.protocol)){$('#zipLink').hidden=true;$('#offlineNote').textContent='Install PromptScope as an app from your browser menu to use it offline. On the public site you can also download the whole thing as a .zip.'}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+
+
+/* ---- privacy proof: live network + storage ---- */
+let ready=false,netCount=0;const netSeen=[];
+const arm=()=>setTimeout(()=>{ready=true},800);if(document.readyState==='complete')arm();else window.addEventListener('load',arm);
+function noteReq(e){if(!ready)return;const u=e.name;if(/\/sw\.js$/.test(u))return;netCount++;const isC=u.startsWith(COUNTER);netSeen.push(isC?'Anonymous count: '+(new URL(u).searchParams.get('p')||'')+' — contains nothing you typed':u);$('#netN').textContent=netCount;$('#netList').innerHTML=netSeen.slice(-5).map(x=>`<li>${esc(x)}</li>`).join('');$('#netMsg').textContent=isC?'You clicked a download link, so one anonymous count was sent. It holds only the event name below.':'These are files this page loaded from its own site (fonts or icons), not your data.'}
+try{new PerformanceObserver(l=>l.getEntries().forEach(noteReq)).observe({type:'resource',buffered:true})}catch(e){}
+function renderStore(){let tot=0,rows=[];try{Object.keys(localStorage).filter(k=>k.startsWith('ps_')).sort().forEach(k=>{const n=(localStorage.getItem(k)||'').length*2;tot+=n;rows.push([k.slice(3),n])})}catch(e){}
+ const names={agents:'Your agents (prompts, tools, history)',models2:'Your model catalog',runs2:'Your logged runs',cur:'Which agent is open'};
+ $('#storeN').textContent=(tot/1024).toFixed(1)+' KB';
+ $('#storeT tbody').innerHTML=rows.length?rows.map(([k,n])=>`<tr><td>${esc(names[k]||k)}</td><td class="n">${(n/1024).toFixed(1)} KB</td></tr>`).join(''):'<tr><td colspan="2">Nothing stored yet.</td></tr>'}
+renderStore();setInterval(renderStore,2000);
+
+/* ---- authorship ---- */
+try{console.log(`%cPromptScope%c © 2026 ${OWNER.name}\nOriginal: ${OWNER.url}\nSource is viewable but not licensed for copying or re-hosting. See ${OWNER.github}/blob/main/LICENSE`,'font:700 16px sans-serif;color:#c8371e','font:13px sans-serif')}catch(e){}
+(()=>{const h=location.hostname,inFrame=window.self!==window.top;if(inFrame)return;
+ if(location.protocol==='file:'){$('#copyMsg').textContent=`Offline copy of PromptScope by ${OWNER.name}.`;$('#copybar').hidden=false}
+ else if(/^https?:$/.test(location.protocol)&&h&&!/^(localhost|127\.0\.0\.1)$/.test(h)&&!OWNER.hosts.includes(h)){$('#copyMsg').textContent=`This is an unofficial copy. PromptScope is made by ${OWNER.name}.`;$('#copybar').hidden=false}
+ $('#copyX').onclick=()=>{$('#copybar').hidden=true}})();
+
+/* ---- anonymous counting: page views and downloads, never content ---- */
+const countOK=()=>/^https?:$/.test(location.protocol)&&window.self===window.top&&OWNER.hosts.includes(location.hostname)&&navigator.doNotTrack!=='1'&&!navigator.globalPrivacyControl;
+function count(path,isEvent){if(!countOK())return;try{const q=new URLSearchParams({p:path,t:'PromptScope',rnd:Math.random().toString(36).slice(2,8)});if(isEvent)q.set('e','1');else{if(document.referrer&&!document.referrer.startsWith(location.origin))q.set('r',document.referrer);q.set('s',[screen.width,screen.height,devicePixelRatio||1].join(','))}new Image().src=COUNTER+'?'+q}catch(e){}}
+count(location.pathname,false);
+$('#zipLink').addEventListener('click',()=>count('download-site-zip',true));
+window.addEventListener('appinstalled',()=>count('install-app',true));
+
+/* ---- toast + dialog ---- */
+let tt;function toast(m,label,fn){const t=$('#toast');t.textContent=m;if(label){const b=document.createElement('button');b.textContent=label;b.className='tbtn';b.onclick=()=>{fn();t.classList.remove('on')};t.appendChild(b)}t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),label?6000:2200)}
+function ask(title,msg,val,pw){return new Promise(res=>{const d=$('#dlg');$('#dlgI').type=pw?'password':'text';$('#dlgT').textContent=title;$('#dlgP').textContent=msg;$('#dlgI').value=val;d.classList.add('on');$('#dlgI').focus();$('#dlgI').select();
+ const done=v=>{d.classList.remove('on');$('#dlgF').onsubmit=null;$('#dlgC').onclick=null;d.onkeydown=null;res(v)};
+ $('#dlgF').onsubmit=e=>{e.preventDefault();done($('#dlgI').value)};$('#dlgC').onclick=()=>done(null);d.onkeydown=e=>{if(e.key==='Escape')done(null)}})}
+
+/* ---- guided tour ---- */
+const TOUR=[
+ ['#inGrid','Pick or create an agent at the top, then paste its system prompt, tools, history and task. Each agent is saved separately, so you can keep several and switch between them.',()=>{if(!['sys','tools','hist','user'].some(id=>$('#'+id).value.trim()))$('#sampleIn').click()}],
+ ['.readout','The big numbers: tokens on the first call, complexity out of 100, how much is harness instead of the task, and tokens for a whole agent run. Tips below point at waste.'],
+ ['#fitT','Every model priced for this exact context. The first row in brick is the cheapest model that fits the whole run; red tags show where a model would overflow.'],
+ ['#figBox','After testing a prompt version in your eval, log its accuracy here. The chart and verdict show which version and model buys the most accuracy per cent.'],
+ ['#modT','Add your own models here — API, fine-tuned or running on your own machine — and untick the ones you do not want to compare.'],
+ ['#trust','Proof that your data stays private: a live counter of data sent (zero), and three tests anyone can run.'],
+ ['#data','Everything stays in this browser. Download a backup file to move it to another computer, or install PromptScope as an app to use it offline.']
+];
+let ti=-1;
+function tourShow(){document.querySelectorAll('.lit').forEach(e=>e.classList.remove('lit'));
+ if(ti<0||ti>=TOUR.length){$('#coach').classList.remove('on');ti=-1;return}
+ const [sel,txt,fn]=TOUR[ti];if(fn)fn();const el=$(sel);
+ if(el){el.classList.add('lit');el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'})}
+ $('#coachN').textContent=`Step ${ti+1} of ${TOUR.length}`;$('#coachT').textContent=txt;$('#coachNext').textContent=ti===TOUR.length-1?'Done':'Next';$('#coach').classList.add('on');$('#coachNext').focus()}
+$('#tourBtn').onclick=()=>{ti=0;tourShow()};
+$('#coachNext').onclick=()=>{ti++;tourShow()};
+$('#coachX').onclick=()=>{ti=-1;tourShow()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ti>=0){ti=-1;tourShow()}});
+
+$('#checked').textContent=PRICES_CHECKED;
+renderAgents();renderModels();analyze();renderRuns();
+}
+</script>
+</body>
+</html>

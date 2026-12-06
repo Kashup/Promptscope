@@ -1,0 +1,40 @@
+PromptScope — Proprietary License (All Rights Reserved)
+
+Copyright (c) 2026 Suraj Suresh Kashyap
+Original: https://kashup.github.io/Promptscope/
+Source:   https://github.com/Kashup/Promptscope
+
+This software, including its source code, design, text, graphics, scoring
+method and documentation (together, "PromptScope"), is the work of
+Suraj Suresh Kashyap and is protected by copyright law. All rights are reserved.
+
+YOU MAY:
+  1. Use PromptScope at its official address.
+  2. Download PromptScope and run an unmodified copy on your own devices
+     for your personal or internal use.
+  3. Read the source code for learning and evaluation, for example to
+     review the author's work.
+  4. Share a link to the official address or to the GitHub repository.
+
+YOU MAY NOT, without prior written permission from Suraj Suresh Kashyap:
+  1. Host, publish, mirror or make PromptScope available to others, in
+     whole or in part, on any website, server, app store or service.
+  2. Copy, modify, adapt, translate or create derivative works from the
+     source code, design or text, beyond what item 2 above allows.
+  3. Remove, hide or alter any copyright notice, author credit, license
+     reference or "unofficial copy" notice.
+  4. Present PromptScope, or any part of it, as your own work.
+  5. Sell, sublicense or use PromptScope commercially.
+
+Viewing or forking this repository on GitHub, as GitHub's Terms of Service
+allow, does not grant any of the rights listed above.
+
+Third-party component: the Schibsted Grotesk font files in /fonts are
+licensed separately under the SIL Open Font License 1.1 (fonts/OFL.txt).
+
+PromptScope is provided "as is", without warranty of any kind. Token counts,
+complexity scores and costs are estimates. In no event shall the author be
+liable for any claim, damages or other liability arising from its use.
+
+For permissions, collaboration or licensing: contact Suraj Suresh Kashyap via
+https://github.com/Kashup
