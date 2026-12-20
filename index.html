@@ -203,9 +203,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
       <div class="field"><div class="lab"><label for="user">User task</label><small id="c-user">0 tok</small></div><textarea id="user" spellcheck="false"></textarea></div>
       <h3>Agent loop</h3>
       <div class="row">
-        <div><label for="turns">Turns per run</label><input id="turns" type="number" min="1" max="200" value="6"></div>
-        <div><label for="outT">Output tok / turn</label><input id="outT" type="number" min="0" value="400"></div>
-        <div><label for="resT">Tool result tok / turn</label><input id="resT" type="number" min="0" value="1200"></div>
+        <div><label for="turns">Turns per run</label><input id="turns" type="number" min="1" max="1000" value="6"></div>
+        <div><label for="outT">Output tok / turn</label><input id="outT" type="number" min="0" max="1000000" value="400"></div>
+        <div><label for="resT">Tool result tok / turn</label><input id="resT" type="number" min="0" max="1000000" value="1200"></div>
       </div>
       <div class="btns" style="margin-top:16px"><button class="ghost" id="clearIn">Clear inputs</button><button class="ghost" id="sampleIn">Load sample agent</button></div>
       <p class="note">Each agent is saved automatically as you type, in this browser only.</p>
@@ -327,7 +327,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <h2>How the numbers are made</h2>
   <p class="lede">Everything runs in your browser. Nothing you paste leaves this page; your models and runs are kept in this browser only.</p>
   <div class="cols3">
-    <div><h3>Tokens</h3><p>Text is split into words, numbers and symbols the way BPE tokenizers roughly do: long words count as one token per ~4 characters, each symbol and line break as one. Expect ±10–15% against a provider's exact tokenizer; use the token factor to calibrate.</p></div>
+    <div><h3>Tokens</h3><p>Text is broken into 12 features (short, medium and long words, digits, symbols, line breaks, CJK and other scripts, emoji), each weighted by a coefficient fitted to OpenAI's o200k tokenizer on 2,556 real prompts and tool schemas. On 1,011 texts it never saw, the median error is 3.7% and 96% of estimates are within 15%; for non-English text expect about 10%. Claude and Gemini use their own tokenizers, so their rows apply a token factor you can edit. <a href="https://github.com/Kashup/Promptscope/blob/main/TEST_REPORT.md">Full test report</a>.</p></div>
     <div><h3>Complexity</h3><p>Seven signals, each scaled 0–100 and weighted: length, instruction density (must, never, always…), branching (if, unless, otherwise), structure (lists, headings, tags), output-format demands (JSON, schema, table), number of tools and vagueness (etc, appropriate, maybe). Higher means more for the model to juggle.</p></div>
     <div><h3>Harness and worth</h3><p>Harness overhead is the share of input that is not the task itself: system prompt, tools and history. An agent run resends the growing context every turn. Worth is accuracy points per cent spent and per 1,000 input tokens — the best prompt is the one that buys the most accuracy.</p></div>
   </div>
@@ -418,9 +418,24 @@ function saveAgents(){store.set('agents',agents);store.set('cur',curId)}
 loadAgent();
 
 /* ---- token estimate ---- */
-function tok(t){if(!t)return 0;let n=0;const parts=t.match(/[A-Za-zÀ-ɏ]+|\d+|\s*\n|[^\sA-Za-z\d]/g)||[];
- for(const p of parts){if(/^[A-Za-zÀ-ɏ]+$/.test(p))n+=p.length<=6?1:Math.ceil(p.length/4.2);else if(/^\d+$/.test(p))n+=Math.ceil(p.length/3);else n+=1}
- const cjk=(t.match(/[぀-ヿ一-鿿가-힯]/g)||[]).length;return n+cjk}
+/* Token estimate: 12 text features weighted by coefficients fitted to OpenAI's o200k_base tokenizer
+   on 2,556 real prompts and tool schemas; validated on 1,011 held-out texts (see TEST_REPORT.md). */
+const TOKW=[0.9768, 1.3961, 0.0, 0.0812, 1.0615, 0.7464, 0.0, 0.037, 0.3674, 1.8545, 1.4084, 0.337];
+function feats(t){
+ const f=new Array(12).fill(0);if(!t)return f;
+ const parts=t.match(/[A-Za-z]+|\d|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]|[\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]+|[\u0590-\u08FF\u0900-\u0DFF\u0E00-\u0FFF]|\p{Extended_Pictographic}|\n|[ \t]{2,}|[^\sA-Za-z\d\u00C0-\u024F\u0370-\u04FF\u0590-\u0FFF\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\p{Extended_Pictographic}]+/gu)||[];
+ for(const p of parts){const c=p.charCodeAt(0);
+  if(/^[A-Za-z]+$/.test(p)){const L=p.length;if(L<=3)f[0]++;else if(L<=7)f[1]++;else{f[2]++;f[3]+=L}}
+  else if(/^\d$/.test(p))f[4]++;
+  else if(/^[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]$/.test(p))f[5]++;
+  else if(/^[\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]+$/.test(p)){f[6]++;f[7]+=p.length}
+  else if(/^[\u0590-\u08FF\u0900-\u0DFF\u0E00-\u0FFF]$/.test(p))f[8]++;
+  else if(/^\p{Extended_Pictographic}$/u.test(p))f[9]++;
+  else if(p==='\n')f[10]++;
+  else if(/^[ \t]+$/.test(p))f[10]+=0.5;
+  else f[11]+=p.length;}
+ return f}
+function tok(t){if(!t)return 0;const f=feats(t);let n=0;for(let i=0;i<12;i++)n+=f[i]*TOKW[i];return Math.max(1,Math.round(n))}
 
 /* ---- complexity ---- */
 const cnt=(t,re)=>(t.match(re)||[]).length;
@@ -459,7 +474,7 @@ function analyze(){
  const T={sys:tok(v.sys),tools:tok(v.tools),hist:tok(v.hist),user:tok(v.user)};
  ['sys','tools','hist','user'].forEach(k=>$('#c-'+k).textContent=fmtN(T[k])+' tok');
  const total=T.sys+T.tools+T.hist+T.user;
- const turns=Math.max(1,Math.round(num(v.turns))),out=num(v.outT),res=num(v.resT);
+ const lim=(x,hi)=>Math.min(hi,num(x));const turns=Math.max(1,Math.round(lim(v.turns,1000))),out=lim(v.outT,1e6),res=lim(v.resT,1e6); // limits keep the page responsive for any input
  // each turn resends base + all prior outputs and tool results
  let runIn=0,last=total;for(let i=0;i<turns;i++){const ctx=total+i*(out+res);runIn+=ctx;last=ctx}
  const runOut=turns*out;

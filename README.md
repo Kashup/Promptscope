@@ -29,6 +29,10 @@ It also supports several saved agents, your own models (including self-hosted on
 
 <p align="center"><img src="docs/mobile.png" width="280" alt="PromptScope on a phone"></p>
 
+## Tested
+
+The tool was tested on 3,567 texts (3,259 real prompts from a public dataset, 300 generated tool-schema sets, 8 languages and edge cases) and 300 random agent setups in a real browser. Results: token estimates have 3.7% median error on held-out texts; **6,600 / 6,600** cost figures match an independent calculation; 215 random and malformed inputs ran with no errors; 7 injection attacks were blocked; backups restored 100% (plain and encrypted). Two bugs were found and fixed. See **[TEST_REPORT.md](TEST_REPORT.md)**.
+
 ## Design decisions
 
 - **No server at all.** Prompts are often confidential, so the safest place for them is the user's own browser. Everything is computed client-side and stored in `localStorage`. This also means zero hosting cost and nothing to breach.
@@ -42,7 +46,7 @@ It also supports several saved agents, your own models (including self-hosted on
 
 ## Limitations
 
-- Token counts are estimates (about ±10–15%), from a BPE-style heuristic rather than each provider's exact tokenizer. A per-model token factor corrects for known differences.
+- Token counts are estimates. Against OpenAI's o200k tokenizer the median error is 3.7%, with 96% of held-out texts within 15% (see [TEST_REPORT.md](TEST_REPORT.md)). Non-English text was validated on only 8 languages (about 10% median error). Claude and Gemini tokenizers could not be tested offline; their rows use an editable token factor.
 - The complexity score is a heuristic for comparing prompt versions, not a measure of quality.
 - PromptScope doesn't call models itself. Accuracy comes from your own evals or the built-in scorer.
 - Prices were checked on 6 December 2026 and are editable in the app.

@@ -1,0 +1,15 @@
+{
+  "name": "promptscope-token-tests",
+  "private": true,
+  "description": "Token accuracy tests for PromptScope",
+  "scripts": {
+    "data": "node build_data.js",
+    "measure": "node tokacc.js && node dumpfeats.js",
+    "verify": "node verify_shipped.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/tokenizer": "^0.0.4",
+    "csv-parse": "^7.0.3",
+    "gpt-tokenizer": "^4.1.2"
+  }
+}

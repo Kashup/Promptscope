@@ -1,0 +1,253 @@
+{
+ "o200": {
+  "held-out|all": {
+   "n": 1011,
+   "bias": 0.5,
+   "medAbs": 3.7,
+   "p90Abs": 10.2,
+   "within10": 89.3,
+   "within15": 96.3
+  },
+  "held-out|prose": {
+   "n": 740,
+   "bias": 1,
+   "medAbs": 4.4,
+   "p90Abs": 10.9,
+   "within10": 86.9,
+   "within15": 95.5
+  },
+  "held-out|structured/code": {
+   "n": 174,
+   "bias": -1.2,
+   "medAbs": 3.2,
+   "p90Abs": 8.3,
+   "within10": 94.8,
+   "within15": 98.3
+  },
+  "held-out|JSON tool schemas": {
+   "n": 92,
+   "bias": 1.1,
+   "medAbs": 1.7,
+   "p90Abs": 3.7,
+   "within10": 100,
+   "within15": 100
+  },
+  "held-out|non-English": {
+   "n": 5,
+   "bias": -12.7,
+   "medAbs": 9.1,
+   "p90Abs": 81.3,
+   "within10": 60,
+   "within15": 80
+  },
+  "all|all": {
+   "n": 3567,
+   "bias": 0.6,
+   "medAbs": 3.8,
+   "p90Abs": 10.6,
+   "within10": 88.5,
+   "within15": 96.3
+  },
+  "all|prose": {
+   "n": 2622,
+   "bias": 0.9,
+   "medAbs": 4.3,
+   "p90Abs": 11,
+   "within10": 87,
+   "within15": 95.8
+  },
+  "all|structured/code": {
+   "n": 625,
+   "bias": -0.8,
+   "medAbs": 3.7,
+   "p90Abs": 9.8,
+   "within10": 90.6,
+   "within15": 97
+  },
+  "all|JSON tool schemas": {
+   "n": 300,
+   "bias": 1.1,
+   "medAbs": 1.7,
+   "p90Abs": 3.7,
+   "within10": 100,
+   "within15": 100
+  },
+  "all|non-English": {
+   "n": 20,
+   "bias": -0.4,
+   "medAbs": 7.9,
+   "p90Abs": 34.8,
+   "within10": 60,
+   "within15": 85
+  }
+ },
+ "cl100": {
+  "held-out|all": {
+   "n": 1011,
+   "bias": -0.2,
+   "medAbs": 3.9,
+   "p90Abs": 10,
+   "within10": 89.8,
+   "within15": 96.7
+  },
+  "held-out|prose": {
+   "n": 740,
+   "bias": 0.1,
+   "medAbs": 4.3,
+   "p90Abs": 11.1,
+   "within10": 88,
+   "within15": 96.1
+  },
+  "held-out|structured/code": {
+   "n": 174,
+   "bias": -1.7,
+   "medAbs": 3.7,
+   "p90Abs": 9.1,
+   "within10": 93.1,
+   "within15": 98.3
+  },
+  "held-out|JSON tool schemas": {
+   "n": 92,
+   "bias": 1.4,
+   "medAbs": 2.2,
+   "p90Abs": 5,
+   "within10": 100,
+   "within15": 100
+  },
+  "held-out|non-English": {
+   "n": 5,
+   "bias": -17.4,
+   "medAbs": 8.5,
+   "p90Abs": 87.5,
+   "within10": 60,
+   "within15": 80
+  },
+  "all|all": {
+   "n": 3567,
+   "bias": -0.2,
+   "medAbs": 3.9,
+   "p90Abs": 10.7,
+   "within10": 88.6,
+   "within15": 96
+  },
+  "all|prose": {
+   "n": 2622,
+   "bias": 0,
+   "medAbs": 4.2,
+   "p90Abs": 11.1,
+   "within10": 87.6,
+   "within15": 95.8
+  },
+  "all|structured/code": {
+   "n": 625,
+   "bias": -1.4,
+   "medAbs": 3.9,
+   "p90Abs": 10.2,
+   "within10": 89.4,
+   "within15": 96.2
+  },
+  "all|JSON tool schemas": {
+   "n": 300,
+   "bias": 1.7,
+   "medAbs": 2.5,
+   "p90Abs": 4.9,
+   "within10": 100,
+   "within15": 100
+  },
+  "all|non-English": {
+   "n": 20,
+   "bias": -19.1,
+   "medAbs": 12.2,
+   "p90Abs": 68.9,
+   "within10": 30,
+   "within15": 55
+  }
+ },
+ "claude": {
+  "held-out|all": {
+   "n": 1011,
+   "bias": -6.5,
+   "medAbs": 6.9,
+   "p90Abs": 13.8,
+   "within10": 72.7,
+   "within15": 91.9
+  },
+  "held-out|prose": {
+   "n": 740,
+   "bias": -6.1,
+   "medAbs": 7.2,
+   "p90Abs": 14.3,
+   "within10": 71.6,
+   "within15": 91.6
+  },
+  "held-out|structured/code": {
+   "n": 174,
+   "bias": -7.9,
+   "medAbs": 8.4,
+   "p90Abs": 15.1,
+   "within10": 63.8,
+   "within15": 89.7
+  },
+  "held-out|JSON tool schemas": {
+   "n": 92,
+   "bias": -5.6,
+   "medAbs": 5.9,
+   "p90Abs": 7,
+   "within10": 100,
+   "within15": 100
+  },
+  "held-out|non-English": {
+   "n": 5,
+   "bias": -25.1,
+   "medAbs": 10.4,
+   "p90Abs": 89.7,
+   "within10": 40,
+   "within15": 60
+  },
+  "all|all": {
+   "n": 3567,
+   "bias": -6.5,
+   "medAbs": 6.8,
+   "p90Abs": 14.4,
+   "within10": 72.4,
+   "within15": 91.3
+  },
+  "all|prose": {
+   "n": 2622,
+   "bias": -6.2,
+   "medAbs": 6.9,
+   "p90Abs": 14.8,
+   "within10": 71.4,
+   "within15": 90.7
+  },
+  "all|structured/code": {
+   "n": 625,
+   "bias": -7.8,
+   "medAbs": 8.4,
+   "p90Abs": 14.7,
+   "within10": 65,
+   "within15": 90.9
+  },
+  "all|JSON tool schemas": {
+   "n": 300,
+   "bias": -5.8,
+   "medAbs": 6,
+   "p90Abs": 7.1,
+   "within10": 100,
+   "within15": 100
+  },
+  "all|non-English": {
+   "n": 20,
+   "bias": -22.5,
+   "medAbs": 19.4,
+   "p90Abs": 72,
+   "within10": 25,
+   "within15": 40
+  }
+ },
+ "speed": {
+  "chars": 16941526,
+  "tokens": 4002398,
+  "ms": 974.6
+ }
+}

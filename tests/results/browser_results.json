@@ -1,0 +1,74 @@
+{
+ "cost": {
+  "checked": 6600,
+  "mismatch": []
+ },
+ "overflow": {
+  "checked": 3300,
+  "mismatch": []
+ },
+ "stability": {
+  "cases": 215,
+  "errors": []
+ },
+ "xss": {
+  "payloads": 6,
+  "executed": []
+ },
+ "backup": {
+  "plain": {
+   "agents": "7/7",
+   "models": "17/17",
+   "runs": "7/7",
+   "bytes": 17618,
+   "plaintext_visible": null
+  },
+  "encrypted": {
+   "agents": "7/7",
+   "models": "17/17",
+   "runs": "7/7",
+   "bytes": 34947,
+   "plaintext_visible": false
+  },
+  "wrong_password_rejected": true
+ },
+ "perf": [
+  {
+   "target_tokens": 10000,
+   "shown": "11,494",
+   "seconds_incl_120ms_debounce": 0.2
+  },
+  {
+   "target_tokens": 100000,
+   "shown": "114,370",
+   "seconds_incl_120ms_debounce": 0.2
+  },
+  {
+   "target_tokens": 500000,
+   "shown": "571,657",
+   "seconds_incl_120ms_debounce": 0.63
+  }
+ ],
+ "privacy": {
+  "requests_after_load": 4,
+  "urls": [
+   "http://localhost:8771/index.html",
+   "http://localhost:8771/fonts/sg-400.woff2",
+   "http://localhost:8771/fonts/sg-500.woff2",
+   "http://localhost:8771/fonts/sg-700.woff2"
+  ]
+ },
+ "mobile": {
+  "states": 40,
+  "overflow": []
+ },
+ "scorer": {
+  "cases": 60,
+  "mismatch": []
+ },
+ "persist": {
+  "agent": "Persist check",
+  "sys": "persist me 123"
+ },
+ "page_errors": []
+}
